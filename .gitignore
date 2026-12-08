@@ -1,0 +1,25 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated reports
+.coverage
+.coverage.*
+htmlcov/
+/.open-docs/site/
+
+# Local settings and editor files
+.env
+.env.*
+!.env.example
+!.env.template
+.idea/
+.DS_Store
+*.swp
+*.swo
+*~

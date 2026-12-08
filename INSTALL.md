@@ -51,6 +51,9 @@ trap cleanup EXIT
 git clone --quiet --no-checkout -- "$WTS_REPO_URL" "$scratch/source"
 git -C "$scratch/source" checkout --quiet --detach "${WTS_REF:-HEAD}"
 revision=$(git -C "$scratch/source" rev-parse HEAD)
+for file in tool/build_openapi.py tool/templates/api-reference.html; do
+  [[ -s "$scratch/source/$file" ]] || fail "Incomplete source package at $revision: missing $file"
+done
 for name in "${skills[@]}"; do
   [[ -s "$scratch/source/skills/$name/SKILL.md" ]] || fail "Incomplete source package: $name/SKILL.md"
 done
@@ -61,7 +64,7 @@ stage=.open-docs/.wts-install
 cp -R "$scratch/source/tool" "$stage/tool"
 cp -R "$scratch/source/skills" "$stage/tool/skills"
 if [[ -d "$package" ]]; then
-  diff -qr "$stage/tool" "$package" || fail "Installed package differs: $package. Review the differences before replacing it."
+  diff -qr -x __pycache__ "$stage/tool" "$package" || fail "Installed package differs: $package. Review the differences before replacing it."
 fi
 
 up=''

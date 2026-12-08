@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workspace API · What the Spec?</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fcfbf8;
+      --rail: #f3f3ec;
+      --ink: #202721;
+      --muted: #5c675e;
+      --line: #d9ded3;
+      --green: #285e41;
+      --selected: #e5efdf;
+      --amber: #86591c;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font: 16px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p, pre { margin: 0; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible, input:focus-visible, h1:focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+    code, pre { font-family: var(--mono); }
+    .masthead {
+      min-height: 66px; padding: 0 2rem;
+      display: flex; align-items: center; gap: .85rem;
+      background: #20332c; color: white;
+    }
+    .brand { font-size: 1.16rem; font-weight: 680; letter-spacing: -.055em; }
+    .brand-mark {
+      display: inline-grid; place-items: center; width: 28px; height: 28px;
+      background: #d8ee81; color: #20332c; border-radius: 6px;
+      font: bold 16px/1 var(--mono); letter-spacing: -.1em;
+    }
+    .mast-title { padding-left: 1rem; border-left: 1px solid #566a5e; color: #e5eae5; font-size: .86rem; }
+    .sample { margin-left: auto; color: #cbd6ce; font-size: .78rem; }
+    .shell { display: grid; grid-template-columns: clamp(255px, 23vw, 315px) minmax(0, 1fr); min-height: calc(100vh - 66px); }
+    .sidebar { background: var(--rail); border-right: 1px solid var(--line); padding: 2rem 1.05rem; }
+    .sidebar-heading, .section-heading { display: flex; gap: .6rem; align-items: center; }
+    .sidebar-heading { margin: 0 .55rem 1rem; }
+    .sidebar-heading h2 { font-size: 1.05rem; }
+    .count {
+      font: 500 .74rem/1.5 var(--mono); color: var(--muted); border: 1px solid #cbd2c6;
+      border-radius: 5px; padding: 0 .4rem; font-variant-numeric: tabular-nums;
+    }
+    #nav-toggle { display: none; margin-left: auto; color: var(--green); border: 0; background: none; cursor: pointer; }
+    .search {
+      display: flex; align-items: center; gap: .5rem; margin: 0 .4rem .3rem;
+      border: 1px solid #cbd2c6; border-radius: 6px; background: var(--paper); padding: .52rem .65rem;
+    }
+    .search::before {
+      content: ""; display: block; width: 14px; height: 14px; flex: 0 0 14px;
+      background: radial-gradient(circle at 6px 6px, transparent 3.7px, #667067 4px 5px, transparent 5.3px),
+                  linear-gradient(45deg, transparent 41%, #667067 42% 59%, transparent 60%) 9px 9px / 5px 5px no-repeat;
+    }
+    .search:focus-within { outline: 2px solid var(--green); }
+    .search input { border: 0; background: transparent; min-width: 0; width: 100%; font-size: .83rem; color: var(--ink); }
+    .search input:focus-visible { outline: none; }
+    .route-group { margin-top: 1.4rem; }
+    .group-name, .eyebrow {
+      font-size: .69rem; font-weight: 720; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .group-name { margin: 0 .65rem .35rem; }
+    .route {
+      display: flex; align-items: center; gap: .55rem; padding: .59rem .55rem; margin: .12rem 0;
+      border: 1px solid transparent; border-radius: 6px; font: .78rem/1.5 var(--mono);
+    }
+    .route:hover, .outcome:hover { background: #edf0e8; }
+    .route[aria-current] { background: #e1ebdc; border-color: #c5d5c0; }
+    .method, .status {
+      display: inline-block; border-radius: 4px; padding: .14rem .42rem;
+      font: 650 .71rem/1.5 var(--mono); text-align: center;
+    }
+    .method { min-width: 3.65rem; }
+    .post, .ok { color: #28613b; background: #daead6; }
+    .get { color: #2d5877; background: #dfeaf2; }
+    .patch { color: #705184; background: #ede3f2; }
+    .delete { color: #944535; background: #f6e4df; }
+    .err { color: #84472d; background: #f5e7dd; }
+    .route-path { overflow-wrap: anywhere; }
+    .review-marker { color: var(--amber); font-size: .85rem; margin-left: auto; }
+    .empty { margin: 1rem .6rem; color: var(--muted); font-size: .87rem; }
+    main { width: 100%; max-width: 81rem; padding: clamp(1.5rem, 3.7vw, 4rem); min-width: 0; }
+    .eyebrow { color: var(--green); }
+    h1 { font-size: clamp(2.25rem, 4.1vw, 3.5rem); line-height: 1.12; letter-spacing: -.055em; margin: .45rem 0 .75rem; }
+    .endpoint { display: flex; gap: .6rem; align-items: center; font-size: 1rem; }
+    .summary { color: var(--muted); margin: .85rem 0 1.65rem; max-width: 70ch; }
+    .card {
+      border-top: 1px solid var(--line); padding-top: 1.6rem;
+      display: grid; grid-template-columns: minmax(10.5rem, .8fr) minmax(0, 2fr);
+      gap: clamp(1.15rem, 2.5vw, 2.8rem); align-items: start;
+    }
+    .section-heading { margin-bottom: .85rem; }
+    .section-heading h2 { font-size: 1rem; }
+    .outcome {
+      display: flex; align-items: baseline; gap: .6rem; padding: .75rem .6rem; margin-bottom: .25rem;
+      font-size: .88rem; line-height: 1.4; border: 1px solid transparent; border-radius: 6px;
+    }
+    .outcome[aria-current] { background: var(--selected); border-color: #bccfb7; font-weight: 600; }
+    .review-label { display: block; color: var(--amber); font-size: .72rem; margin-top: .2rem; }
+    .detail { min-width: 0; }
+    .detail h2 { font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -.035em; line-height: 1.25; }
+    .detail > p { margin: .6rem 0 1.25rem; max-width: 66ch; color: #465249; font-size: .94rem; }
+    .notice { margin: .85rem 0; border-left: 3px solid #a97a34; padding: .65rem .8rem; background: #f7efdd; color: #68481d; font-size: .85rem; }
+    .notice strong { display: block; }
+    .example { background: #24342e; color: #f4f7f3; border-radius: 8px; overflow: hidden; margin-top: .85rem; }
+    .example header {
+      display: flex; align-items: baseline; justify-content: space-between; gap: .6rem;
+      padding: .59rem .95rem; border-bottom: 1px solid #43524a; color: #d3ded6;
+    }
+    .example h3 { font-size: .78rem; font-weight: 600; }
+    .example header span { font: .71rem/1.5 var(--mono); }
+    pre { padding: .85rem .95rem 1rem; font-size: .82rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .wire { color: #d7ed9f; }
+    .headers { color: #afc4b8; }
+    .no-body { padding: 0 .95rem .9rem; color: #c3cec7; font-size: .8rem; }
+    @media (max-width: 850px) {
+      .shell { grid-template-columns: 235px minmax(0, 1fr); }
+      .sidebar { padding-inline: .6rem; }
+      main { padding: 1.65rem 1.25rem; }
+      .card { grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; }
+    }
+    @media (max-width: 720px) {
+      .masthead {
+        display: grid; grid-template-columns: 28px minmax(0, 1fr) auto;
+        align-content: center; min-height: 54px; padding: 0 1rem; gap: 0 .55rem;
+      }
+      .brand-mark, .brand { grid-row: 1 / span 2; }
+      .mast-title, .sample { grid-column: 3; text-align: right; line-height: 1.35; }
+      .mast-title { padding: 0; border: 0; font-size: .76rem; }
+      .sample { font-size: .69rem; }
+      .shell { display: block; }
+      .sidebar { border: 0; border-bottom: 1px solid var(--line); padding: .75rem 1rem; }
+      .sidebar-heading { margin: 0; }
+      #nav-toggle { display: block; }
+      #route-browser { padding-top: .8rem; }
+      #route-browser.collapsed { display: none; }
+      .card { grid-template-columns: minmax(0, 1fr); }
+      #outcomes { display: flex; gap: .35rem; flex-wrap: wrap; }
+      .outcome { padding: .4rem .5rem; border-color: var(--line); margin: 0; }
+      .summary { margin-bottom: 1.1rem; }
+      main { padding: 1.3rem 1rem 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <span class="brand-mark" aria-hidden="true">/?</span><span class="brand">What the Spec?</span>
+    <span class="mast-title">Workspace API</span><span class="sample">Sample data</span>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-heading">
+        <h2>Operations</h2><span class="count" id="route-count"></span>
+        <button id="nav-toggle" aria-expanded="false" aria-controls="route-browser">Browse routes</button>
+      </div>
+      <div id="route-browser" class="collapsed">
+        <label class="search"><input id="filter" type="search" aria-label="Filter routes" placeholder="Filter routes…"></label>
+        <nav aria-label="API operations" id="routes"></nav>
+        <p class="empty" id="empty" hidden>No matching routes.</p>
+      </div>
+    </aside>
+    <main>
+      <p class="eyebrow" id="group"></p>
+      <h1 id="title" tabindex="-1"></h1>
+      <p class="endpoint"><span id="method"></span><code id="path"></code></p>
+      <p class="summary" id="summary"></p>
+      <section class="card" aria-label="Operation outcomes">
+        <div>
+          <div class="section-heading"><h2>Outcomes</h2><span class="count" id="outcome-count"></span></div>
+          <nav id="outcomes" aria-label="Outcomes"></nav>
+        </div>
+        <article class="detail" aria-labelledby="detail-title">
+          <h2 id="detail-title"></h2>
+          <p id="description"></p>
+          <aside class="notice" id="notice" hidden><strong>Example needs review</strong><span id="change"></span></aside>
+          <section class="example">
+            <header><h3>Request</h3><span>HTTP</span></header>
+            <pre id="request"></pre>
+          </section>
+          <section class="example">
+            <header><h3>Response</h3><span id="format"></span></header>
+            <pre id="response"></pre>
+            <p class="no-body" id="no-body" hidden>Empty response body.</p>
+          </section>
+        </article>
+      </section>
+    </main>
+  </div>
+  <script>
+    // Illustrative fixtures for evaluating the route and outcome navigation.
+    const alex = { id: 42, email: "alex@example.com" };
+    const project = { id: 7, name: "Website launch" };
+    const task = { id: 18, project_id: 7, title: "Review homepage", status: "open" };
+    const email = { email: alex.email };
+    const taskInput = { project_id: 7, title: task.title };
+
+    const routes = [
+      {
+        id: "create-user", group: "Users", method: "POST", path: "/users", title: "Create a user",
+        summary: "Register an email address and get the user ID back.",
+        outcomes: [
+          { status: 201, title: "Account created", path: "/users", body: email, response: alex,
+            description: "Submit an email address that nobody has registered. The API creates one account. Use the returned id to look up or update that user." },
+          { status: 409, title: "Email already registered", path: "/users", body: email, error: "email_already_registered",
+            description: "Create Alex’s account, then send the same request again. The existing account keeps its ID. The sign-up form can prompt Alex to sign in." },
+          { status: 422, title: "Invalid email address", path: "/users", body: { email: "alex" }, error: "invalid_email",
+            description: "Submit an address without a domain. The API rejects the input before creating an account." }
+        ]
+      },
+      {
+        id: "get-user", group: "Users", method: "GET", path: "/users/{id}", title: "Look up a user",
+        summary: "Fetch the current email address for a user ID.",
+        outcomes: [
+          { status: 200, title: "User found", path: "/users/42", response: alex,
+            description: "Look up user 42 after registering Alex. The response contains the email address currently on the account." },
+          { status: 404, title: "Unknown user", path: "/users/999", error: "user_not_found",
+            description: "Request ID 999 in a workspace with no such user. The caller can drop its stale reference." }
+        ]
+      },
+      {
+        id: "update-user", group: "Users", method: "PATCH", path: "/users/{id}", title: "Change a user’s email",
+        summary: "Replace the email on an existing account while keeping its user ID.",
+        outcomes: [
+          { status: 200, title: "Email updated", path: "/users/42", body: { email: "sam@example.com" }, response: { id: 42, email: "sam@example.com" },
+            description: "Start with Alex at ID 42 and an unused address. After the update, looking up ID 42 returns the new address." },
+          { status: 404, title: "Unknown user", path: "/users/999", body: email, error: "user_not_found",
+            description: "Send the update for an ID that does not exist. Updating an email requires an existing account." },
+          { status: 409, title: "Email already registered", path: "/users/43", body: email, error: "email_already_registered",
+            description: "Create users 42 and 43, then try to give user 43 Alex’s address from user 42. Both users keep their original addresses." }
+        ]
+      },
+      {
+        id: "list-projects", group: "Projects", method: "GET", path: "/projects", title: "List projects",
+        summary: "Show the projects in the workspace, including a workspace with no projects yet.",
+        outcomes: [
+          { status: 200, title: "Projects found", path: "/projects", response: [project],
+            description: "Create Website launch in an empty workspace, then request the list. Each item includes the ID used to open that project." },
+          { status: 200, title: "Empty workspace", path: "/projects", response: [],
+            description: "Request the list before creating any projects. The empty array lets the interface show its first-project prompt." }
+        ]
+      },
+      {
+        id: "create-project", group: "Projects", method: "POST", path: "/projects", title: "Create a project",
+        summary: "Create an empty project to hold tasks.",
+        outcomes: [
+          { status: 201, title: "Project created", path: "/projects", body: { name: project.name }, response: project,
+            description: "Choose a name unused in the workspace. The API creates a project whose ID can be supplied when creating a task." },
+          { status: 409, title: "Project name in use", path: "/projects", body: { name: project.name }, error: "project_name_taken",
+            description: "Create Website launch, then try to create a second project with that name. The workspace keeps a single project." }
+        ]
+      },
+      {
+        id: "delete-project", group: "Projects", method: "DELETE", path: "/projects/{id}", title: "Delete a project",
+        summary: "Remove a project once all of its tasks have been deleted.",
+        outcomes: [
+          { status: 204, title: "Project deleted", path: "/projects/7", response: null,
+            description: "Delete project 7 while it has no tasks. The project disappears from the workspace list." },
+          { status: 409, title: "Project contains tasks", path: "/projects/7", error: "project_not_empty",
+            description: "Create a task in project 7, then try to delete the project. Both the project and its tasks are preserved." },
+          { status: 404, title: "Unknown project", path: "/projects/999", error: "project_not_found",
+            description: "Request deletion of an ID absent from the workspace. A second deletion after a successful one also gives this result." }
+        ]
+      },
+      {
+        id: "create-task", group: "Tasks", method: "POST", path: "/tasks", title: "Create a task",
+        summary: "Add an open task to an existing project.",
+        outcomes: [
+          { status: 201, title: "Task created", path: "/tasks", body: taskInput, response: task,
+            description: "Submit a title and the ID of an active project with room for another task. The new task appears in that project’s task list." },
+          { status: 404, title: "Unknown project", path: "/tasks", body: { ...taskInput, project_id: 999 }, error: "project_not_found",
+            description: "Use a project ID absent from the workspace. A task must belong to an existing project." },
+          { status: 409, title: "Project archived", path: "/tasks", body: taskInput, error: "project_archived",
+            description: "Use an archived project as the destination. Archived projects keep their existing tasks and reject new ones." },
+          { status: 409, title: "Task limit reached", path: "/tasks", body: taskInput, error: "task_limit_reached",
+            description: "In the last accepted version, creating a task in an active project with 100 tasks returned this conflict. The request and response below are from that version.",
+            review: "POST /tasks still declares 409. Its referenced TaskConflict schema dropped task_limit_reached from the code enum. Recheck this example against the handler." }
+        ]
+      },
+      {
+        id: "list-tasks", group: "Tasks", method: "GET", path: "/projects/{id}/tasks", title: "List a project’s tasks",
+        summary: "Read the task list, optionally filtering by completion status.",
+        outcomes: [
+          { status: 200, title: "Matching tasks", path: "/projects/7/tasks?status=open", response: [task],
+            description: "Add Review homepage to project 7 and filter for open tasks. The list includes the task ID needed to mark it complete." },
+          { status: 404, title: "Unknown project", path: "/projects/999/tasks", error: "project_not_found",
+            description: "Request tasks for a project that does not exist. An existing project with zero tasks returns an empty list instead." },
+          { status: 422, title: "Invalid status filter", path: "/projects/7/tasks?status=paused", error: "invalid_status",
+            description: "Filter an existing project by paused. The accepted filter values are open and done." }
+        ]
+      },
+      {
+        id: "update-task", group: "Tasks", method: "PATCH", path: "/tasks/{id}", title: "Update a task’s status",
+        summary: "Mark a task as done or reopen it.",
+        outcomes: [
+          { status: 200, title: "Task completed", path: "/tasks/18", body: { status: "done" }, response: { ...task, status: "done" },
+            description: "Mark open task 18 as done. The project’s open-task list will no longer include it." },
+          { status: 200, title: "Task reopened", path: "/tasks/18", body: { status: "open" }, response: task,
+            description: "Start with completed task 18 and set its status to open. It appears in the project’s open-task list again." },
+          { status: 404, title: "Unknown task", path: "/tasks/999", body: { status: "done" }, error: "task_not_found",
+            description: "Try to complete a task ID absent from the project. The API cannot record a status change for that ID." },
+          { status: 422, title: "Invalid status", path: "/tasks/18", body: { status: "paused" }, error: "invalid_status",
+            description: "Submit paused for an existing open task. The task keeps its current status." }
+        ]
+      },
+      {
+        id: "delete-task", group: "Tasks", method: "DELETE", path: "/tasks/{id}", title: "Delete a task",
+        summary: "Remove a task from its project.",
+        outcomes: [
+          { status: 204, title: "Task deleted", path: "/tasks/18", response: null,
+            description: "Delete task 18 from project 7. The next request for the project’s task list omits it." },
+          { status: 404, title: "Unknown task", path: "/tasks/18", error: "task_not_found",
+            description: "Delete task 18 successfully, then repeat the same request. The ID no longer identifies a task." }
+        ]
+      }
+    ];
+
+    const byId = id => document.getElementById(id);
+    const statusNames = { 200: "OK", 201: "Created", 204: "No Content", 404: "Not Found", 409: "Conflict", 422: "Unprocessable Content" };
+    const outcomeId = outcome => outcome.error || outcome.title.toLowerCase().replaceAll(" ", "-");
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    function buildRouteIndex() {
+      const index = byId("routes");
+      for (const group of new Set(routes.map(route => route.group))) {
+        const section = element("section", "route-group", "");
+        section.append(element("h3", "group-name", group));
+        for (const route of routes.filter(route => route.group === group)) {
+          const link = element("a", "route", "");
+          link.href = "#" + route.id;
+          link.dataset.search = [group, route.method, route.path, route.title].join(" ").toLowerCase();
+          link.title = route.title;
+          link.append(element("span", "method " + route.method.toLowerCase(), route.method));
+          link.append(element("span", "route-path", route.path));
+          if (route.outcomes.some(outcome => outcome.review)) {
+            const marker = element("span", "review-marker", "◆");
+            marker.title = "Contains an example that needs review";
+            marker.setAttribute("aria-label", marker.title);
+            link.append(marker);
+          }
+          section.append(link);
+        }
+        index.append(section);
+      }
+      byId("route-count").textContent = routes.length;
+    }
+
+    function filterRoutes() {
+      const words = byId("filter").value.toLowerCase().trim().split(/\s+/);
+      let visible = 0;
+      for (const section of byId("routes").children) {
+        for (const link of section.querySelectorAll("a")) {
+          link.hidden = !words.every(word => link.dataset.search.includes(word));
+          if (!link.hidden) visible++;
+        }
+        section.hidden = !section.querySelector("a:not([hidden])");
+      }
+      byId("route-count").textContent = visible;
+      byId("empty").hidden = visible > 0;
+    }
+
+    function buildOutcomes(route) {
+      const list = byId("outcomes");
+      list.replaceChildren();
+      for (const outcome of route.outcomes) {
+        const link = element("a", "outcome", "");
+        link.href = "#" + route.id + "/" + outcomeId(outcome);
+        const label = element("span", "", outcome.title);
+        if (outcome.review) label.append(element("span", "review-label", "Needs review"));
+        link.append(element("span", "status " + (outcome.status < 400 ? "ok" : "err"), outcome.status), label);
+        list.append(link);
+      }
+      byId("outcome-count").textContent = route.outcomes.length;
+    }
+
+    function markSelected(navId, target) {
+      for (const link of byId(navId).querySelectorAll("a")) {
+        if (link.hash === target) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+    }
+
+    function showMessage(id, firstLine, body) {
+      const block = byId(id);
+      block.replaceChildren(element("span", "wire", firstLine));
+      if (body != null) {
+        block.append(element("span", "headers", "\nContent-Type: application/json"));
+        block.append("\n\n" + JSON.stringify(body, null, 2));
+      }
+    }
+
+    let displayedRoute;
+    function renderSelection() {
+      const [routeKey, outcomeKey] = location.hash.slice(1).split("/");
+      const route = routes.find(item => item.id === routeKey) || routes[0];
+      const outcome = route.outcomes.find(item => outcomeId(item) === outcomeKey) || route.outcomes[0];
+      if (displayedRoute !== route) {
+        byId("group").textContent = route.group;
+        byId("title").textContent = route.title;
+        byId("method").className = "method " + route.method.toLowerCase();
+        byId("method").textContent = route.method;
+        byId("path").textContent = route.path;
+        byId("summary").textContent = route.summary;
+        buildOutcomes(route);
+        markSelected("routes", "#" + route.id);
+        document.title = route.method + " " + route.path + " · What the Spec?";
+        displayedRoute = route;
+      }
+      markSelected("outcomes", "#" + route.id + "/" + outcomeId(outcome));
+      byId("detail-title").textContent = outcome.title;
+      byId("description").textContent = outcome.description;
+      byId("notice").hidden = !outcome.review;
+      byId("change").textContent = outcome.review || "";
+      const responseBody = outcome.error ? { code: outcome.error } : outcome.response;
+      byId("format").textContent = responseBody == null ? "" : "JSON";
+      byId("no-body").hidden = responseBody != null;
+      showMessage("request", route.method + " " + outcome.path, outcome.body);
+      showMessage("response", "HTTP/1.1 " + outcome.status + " " + statusNames[outcome.status], responseBody);
+    }
+
+    function setMenu(open) {
+      byId("route-browser").classList.toggle("collapsed", !open);
+      byId("nav-toggle").setAttribute("aria-expanded", String(open));
+      byId("nav-toggle").textContent = open ? "Hide routes" : "Browse routes";
+    }
+    byId("nav-toggle").addEventListener("click", () => setMenu(byId("route-browser").classList.contains("collapsed")));
+    byId("filter").addEventListener("input", filterRoutes);
+    byId("routes").addEventListener("click", event => {
+      if (event.target.closest("a") && matchMedia("(max-width: 720px)").matches) {
+        setMenu(false);
+        requestAnimationFrame(() => {
+          renderSelection();
+          byId("title").focus();
+        });
+      }
+    });
+    window.addEventListener("hashchange", renderSelection);
+    buildRouteIndex();
+    renderSelection();
+  </script>
+</body>
+</html>

@@ -21,4 +21,4 @@ Begin on an explicit request to run this skill. Installation ends before this st
 {"source": {"cwd": "services/ledger", "argv": ["make", "-s", "export-openapi"]}}
 ```
 
-Create `.open-docs/cards/` as needed. Report the source you verified and give one actual method and path the developer can pass to `wts-describe`. An initial configuration grants no approval for a reviewed baseline.
+Create `.open-docs/cards/` as needed. In the [conversation language](../wts-describe/SKILL.md#conversation-language), report the verified source and one actual method and path. If the project has no accepted route list, mention `python3 .open-docs/tool/build_openapi.py --accept-routes` to start tracking added and removed operations. Save a reviewed baseline only at the developer's explicit request.
