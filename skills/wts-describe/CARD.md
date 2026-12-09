@@ -6,11 +6,11 @@ Save one Markdown file in `.open-docs/cards/` per HTTP method and path template.
 # GET /accounts/{id}
 <!-- wts-card: 1 -->
 
-Look up an account by its ID.
+Returns the current display name for the account identified by the path ID.
 
 ## Outcome `200/application%2Fjson` Account found
 
-Use the ID returned when the account was created. The response contains its current display name.
+The creation response supplied account ID 42. Its current display name is Alex.
 
 ```http request illustrative
 GET /accounts/42
@@ -25,7 +25,7 @@ Content-Type: application/json
 
 ## Outcome `404/application%2Fjson` Unknown account
 
-Choose an ID that has never been assigned. This example uses 999.
+Account 999 does not exist. The lookup returns 404.
 
 ```http request observed
 GET /accounts/999
